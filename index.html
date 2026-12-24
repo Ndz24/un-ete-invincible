@@ -63,6 +63,7 @@ h1{font:italic 600 clamp(31px,8vw,40px)/1.05 Cormorant,Georgia,serif;color:var(-
 <button id="go">Faire venir l’été</button>
 </main>
 <button id="son" hidden aria-pressed="false" aria-label="Couper la musique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="non" d="M3 3l18 18"/></svg></button>
+<audio id="piano" src="musique.m4a" preload="auto" loop playsinline></audio>
 <dialog id="carte" aria-labelledby="t">
 <div id="lettre" tabindex="-1" autofocus>
 <h1 id="t">Joyeux Noël, Johanna</h1>
@@ -73,25 +74,29 @@ h1{font:italic 600 clamp(31px,8vw,40px)/1.05 Cormorant,Georgia,serif;color:var(-
 <p class="s">Brian</p>
 <button id="fermer">Revenir au bouquet</button>
 </div></dialog>
-<script src="three.min.js"></script><script src="bouquet.js"></script><script src="musique.js"></script>
+<script src="three.min.js"></script><script src="bouquet.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),n=(a,b)=>a+Math.random()*(b-a),calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const vol=(id,k,f)=>$(id).innerHTML=Array.from({length:k},()=>`<i style="left:${n(0,100).toFixed(1)}%;--x:${n(-70,70).toFixed()}px;--r:${n(200,700).toFixed()}deg;animation-duration:${n(9,20).toFixed(1)}s;animation-delay:-${n(0,20).toFixed(1)}s;opacity:${n(.5,.95).toFixed(2)};${f()}"></i>`).join('');
 vol('neige',46,()=>{const s=n(3,8).toFixed(1);return `width:${s}px;height:${s}px`});
 vol('petales',9,()=>'');
-let bouquet=null,ctx=null,mus=null,coupe=false,ete=false;
+let bouquet=null,ete=false,reprendre=false;
+const piano=$('piano');
 try{bouquet=creerBouquet($('scene'),calme)}catch(e){console.error(e)}
 const go=$('go'),carte=$('carte'),son=$('son');
 go.addEventListener('click',()=>{
   if(ete){carte.showModal();carte.scrollTop=0;return}
   ete=true;document.body.className='ete';go.disabled=true;if(bouquet)bouquet.eclore();
   $('a').setAttribute('aria-hidden','true');$('b').removeAttribute('aria-hidden');
-  try{ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();mus=creerMusique(ctx);mus.jouer();son.hidden=false}catch(e){console.error(e)}
+  son.hidden=false;jouer();
   setTimeout(()=>{go.textContent='Lire mon mot';go.disabled=false},calme?0:6500);
 });
-son.addEventListener('click',()=>{coupe=!coupe;mus.volume(coupe?0:.75);son.setAttribute('aria-pressed',coupe);son.setAttribute('aria-label',coupe?'Remettre la musique':'Couper la musique')});
-document.addEventListener('visibilitychange',()=>{if(ctx)document.hidden?ctx.suspend():ctx.resume()});
+const etat=()=>{const c=piano.paused;son.setAttribute('aria-pressed',c);son.setAttribute('aria-label',c?'Mettre la musique':'Couper la musique')};
+function jouer(){const p=piano.play();if(p)p.catch(etat)}
+piano.addEventListener('play',etat);piano.addEventListener('pause',etat);
+son.addEventListener('click',()=>piano.paused?jouer():piano.pause());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){reprendre=!piano.paused;piano.pause()}else if(reprendre)jouer()});
 $('fermer').addEventListener('click',()=>carte.close());
 carte.addEventListener('click',e=>{if(e.target===carte)carte.close()});
 }
